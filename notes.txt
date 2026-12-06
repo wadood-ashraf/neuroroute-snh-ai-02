@@ -1,0 +1,4 @@
+Latency spiked on Tuesday after an unindexed database query ran during peak traffic.
+Latest guideline: route simple factual queries to Fast-Small and reserve Deep-Large for multi-step reasoning or retrieval.
+Caching frequently repeated prompts reduces both latency and inference cost.
+Timeout errors occurred when external API retries lacked backoff limits.
