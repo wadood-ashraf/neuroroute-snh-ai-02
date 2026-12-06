@@ -80,7 +80,7 @@ if b2.button("2. Moderate (RAG)", use_container_width=True):
 if b3.button("3. High-Risk (Deep)", use_container_width=True):
     st.session_state.sample_query = "Compare microservices vs monolith with trade-offs and failure examples."
 if b4.button("4. Auto-Escalate", use_container_width=True):
-    st.session_state.sample_query = "jee mains competition why large"
+    st.session_state.sample_query = "compare cloud costs"
 if b5.button("Clear Log", use_container_width=True):
     st.session_state.run_logs = []
     st.rerun()
