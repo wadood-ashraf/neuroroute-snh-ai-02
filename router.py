@@ -1,4 +1,5 @@
 import base64
+import inspect
 import os
 import re
 import time
@@ -24,7 +25,7 @@ def get_client(api_key: str) -> OpenAI:
 
 
 def load_matching_notes(query: str, filename: str = "notes.txt", limit: int = 2) -> list[str]:
-    # Local nots file se matching lines nikalne ke liye simpl keyword overlap
+    # Local notes fila se matcing lines nikalne ke liye simple keyword overlap
     note_path = Path(__file__).resolve().parent / filename
     if not note_path.exists():
         return []
@@ -257,3 +258,82 @@ def run_pipeline(
         "latency_ms": elapsed_ms,
         "output": output,
     }
+
+
+def run_neuroroute(query, image_file=None, audio_file=None):
+    img_bytes = image_file.getvalue() if image_file is not None else None
+    img_mime = getattr(image_file, "type", None) or "image/png"
+    img_name = getattr(image_file, "name", None) or "image.png"
+
+    aud_bytes = audio_file.getvalue() if audio_file is not None else None
+    aud_mime = getattr(audio_file, "type", None) or "audio/wav"
+    aud_name = getattr(audio_file, "name", None) or "audio.wav"
+
+    candidate_args = {
+        "prompt": query,
+        "query": query,
+        "text": query,
+        "user_prompt": query,
+        "image_file": image_file,
+        "image": img_bytes if img_bytes is not None else image_file,
+        "image_bytes": img_bytes,
+        "img_bytes": img_bytes,
+        "image_mime": img_mime,
+        "mime_type": img_mime,
+        "image_name": img_name,
+        "audio_file": audio_file,
+        "audio": aud_bytes if aud_bytes is not None else audio_file,
+        "audio_bytes": aud_bytes,
+        "aud_bytes": aud_bytes,
+        "audio_mime": aud_mime,
+        "audio_name": aud_name,
+    }
+
+    sig = inspect.signature(run_pipeline)
+    kwargs = {}
+    for param_name, param in sig.parameters.items():
+        if param_name in candidate_args and candidate_args[param_name] is not None:
+            kwargs[param_name] = candidate_args[param_name]
+        elif param.default is inspect.Parameter.empty and param_name in candidate_args:
+            kwargs[param_name] = candidate_args[param_name]
+
+    res = run_pipeline(**kwargs)
+    if not isinstance(res, dict):
+        return {
+            "query": query,
+            "tier": "Tier-1",
+            "model": "gpt-6-luna",
+            "route_label": "Tier-1: Small-Fast",
+            "initial_route": "Tier-1: Small-Fast",
+            "modalities": "Text",
+            "confidence": 0.90,
+            "cost": 0.0,
+            "cost_saving_pct": 0,
+            "latency_ms": 0,
+            "output": str(res),
+            "verified": False,
+        }
+
+    final_label = res.get("final_path", "Tier-1: Small-Fast")
+    tier_short = final_label.split(":")[0].strip() if ":" in final_label else final_label
+    cost_val = float(res.get("cost", 0.0) or 0.0)
+    fixed_cost = 0.005
+    saving_pct = round(((fixed_cost - cost_val) / fixed_cost) * 100) if fixed_cost > 0 else 0
+
+    docs = res.get("retrieved_docs") or []
+    rag_text = "\n".join(f"- {d}" for d in docs) if docs else ""
+
+    res.setdefault("query", query)
+    res.setdefault("tier", tier_short)
+    res.setdefault("model", res.get("model_used", "gpt-6-luna"))
+    res.setdefault("route_label", final_label)
+    res.setdefault("initial_route", res.get("initial_path", final_label))
+    res.setdefault("cost_saving_pct", saving_pct)
+    res.setdefault("fixed_cost", fixed_cost)
+    res.setdefault("fixed_latency_ms", 6500)
+    res.setdefault("rag_context", rag_text)
+
+    if not res.get("tool_used"):
+        res["tool_used"] = None
+
+    return res
