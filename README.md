@@ -13,6 +13,8 @@ NeuroRoute dynamically selects the execution pathway for each query across three
 - **Confidence & Verification:** Auto-escalates low-confidence responses below the threshold and runs a secondary verifier check on heavy/escalated paths.
 - **Cost & Latency Tracking:** Logs per-request cost and latency alongside a comparison against a fixed heavy pipeline.
 
+
+
 ## Setup & Run
 ```powershell
 pip install streamlit openai
